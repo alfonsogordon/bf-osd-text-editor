@@ -96,3 +96,6 @@ Investigate target-specific linker layout, flash bounds, reserved config regions
 
 ### Phase 4 — compatibility and release
 Build version/target-specific rules, reject unsupported builds for export, test across additional FCs and Betaflight versions, and promote only tested changes to main. Update version, changelog and this shared MD after each milestone with commits, evidence, test results and outstanding blockers. Report failures honestly; do not claim hardware validation from checksum success. SQ can proceed with implementation and research after the success report, but each new export capability remains gated by its own verification and bench testing.
+
+## Hardware milestone — 2026-11-28
+FPSteVe reports that the initial test works. This is a user-reported proof-of-concept success; exact flashed file, displayed text, FC identity, boot/configurator and arm/disarm checks have not been separately confirmed in this report. The agreed Phase 1 v0.5 TEST development may now begin. Preserve current main baseline, coordinate with SQ, implement visible mandatory verification first, and retain existing export restrictions until each new capability is independently verified. No claim of general runtime safety or flight readiness.
