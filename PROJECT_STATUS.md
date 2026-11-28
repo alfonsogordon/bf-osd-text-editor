@@ -108,3 +108,6 @@ Independently parsed four uploaded HEX files: original and original (1) identica
 
 ## v0.5.4 TEST — F405 candidate
 Uploaded 2026.6.2 GEPRC_TAKER_F405AIO original parsed with valid record checksums, 394316 data bytes, SHA256 c8c38a6b6737e38337e5c76c5534fc55f5a87479f3addb2c92066dec15a0b424. Standalone DISARMED at 0x08065B53; NOT_DISARMED suffix at 0x08061200 excluded. Exact hash/address pair added to TEST 1–8 character gate. Screenshot hash differs. Independent reference review and browser/hardware tests pending; do not flash until reviewed. Main editor unchanged.
+
+## v0.5.5 TEST
+FPSteVe reports SQ's uppercase shorter-text test works. Lowercase ASCII now converts to uppercase on input; edited strings restricted to A–Z, digits and spaces, with invalid characters identified and export blocked. This is a conservative provisional font allowlist, not universal font verification. Longer strings remain locked pending verified storage and reference relocation. Next: investigate exact F405 build linker layout and references, then test a nine-character alphanumeric replacement. Main unchanged; deployment/browser testing pending.
