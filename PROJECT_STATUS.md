@@ -99,3 +99,6 @@ Build version/target-specific rules, reject unsupported builds for export, test 
 
 ## Hardware milestone — 2026-11-28
 FPSteVe reports that the initial test works. This is a user-reported proof-of-concept success; exact flashed file, displayed text, FC identity, boot/configurator and arm/disarm checks have not been separately confirmed in this report. The agreed Phase 1 v0.5 TEST development may now begin. Preserve current main baseline, coordinate with SQ, implement visible mandatory verification first, and retain existing export restrictions until each new capability is independently verified. No claim of general runtime safety or flight readiness.
+
+## v0.5 TEST prototype
+SQ reported initial test fine via FPSteVe. Isolated test/index.html added; main index unchanged. URL https://alfonsogordon.github.io/bf-osd-text-editor/test/ . Adds 1–8 ASCII DISARMED edits restricted by candidate address and original byte/record counts (layout heuristic, not exact build authentication), new NUL with suffix preserved, two-step verification/download, full byte/address comparison and checksum report. Changes invalidate prior verification. Suffix references, exact build identity, browser deployment and hardware remain unverified; do not flash shorter output until independent binary/reference review. Other messages and relocation remain locked.
