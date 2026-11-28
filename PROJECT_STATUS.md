@@ -105,3 +105,6 @@ SQ reported initial test fine via FPSteVe. Isolated test/index.html added; main 
 
 ## v0.5.1 TEST detection investigation
 Independently parsed four uploaded HEX files: original and original (1) identical SHA256 585adf9e56948f210ecd31553bb84e9862b2f16d78b7c2e5477de64bcb2e3be0, standalone DISARMED at 0x08062C86 with NUL boundaries. Correct EXPERIMENTAL (1) SHA256 9545ddd07298cb79d03b8693325df8675661c3af09234284a522c63fec872783 contains FPSteve! instead; earlier EXPERIMENTAL contains erroneous NOT_FPSteVe! and must not be flashed. TEST now explains missing DISARMED and recognises the known modified file, and requires exact original SHA256 for export rather than layout heuristic. Browser deployment and shorter-string reference review pending. Main unchanged.
+
+## v0.5.4 TEST — F405 candidate
+Uploaded 2026.6.2 GEPRC_TAKER_F405AIO original parsed with valid record checksums, 394316 data bytes, SHA256 c8c38a6b6737e38337e5c76c5534fc55f5a87479f3addb2c92066dec15a0b424. Standalone DISARMED at 0x08065B53; NOT_DISARMED suffix at 0x08061200 excluded. Exact hash/address pair added to TEST 1–8 character gate. Screenshot hash differs. Independent reference review and browser/hardware tests pending; do not flash until reviewed. Main editor unchanged.
