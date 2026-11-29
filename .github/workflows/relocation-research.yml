@@ -48,6 +48,28 @@ jobs:
           assert '__config_end' in s
           print('PASS: configuration streamer uses linker-defined config region')
           PY
+      - name: Reproduce OSD formatting under ARM emulation
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y gcc-arm-linux-gnueabihf qemu-user
+          mkdir -p evidence
+          find upstream/src -iname '*printf*' | tee evidence/printf-paths.txt
+          grep -RinE 'OSD_ELEMENT_BUFFER_LENGTH|MSP_OSD_MAX_STRING_LENGTH|void tfp_sprintf|int tfp_sprintf' upstream/src | tee evidence/render-limits.txt
+          cat > /tmp/render.c <<'EOF'
+          #include <stdio.h>
+          #include <string.h>
+          #include <assert.h>
+          int main(void) {
+            const char *texts[]={"FPV","DISARMED1","SQUADDING QUADS","SQUADDING QUADS1"};
+            for(int i=0;i<4;i++) {
+              char buf[32]; memset(buf,0,sizeof buf);
+              sprintf(buf,texts[i]); assert(strcmp(buf,texts[i])==0);
+              printf("%s: %zu bytes\n",buf,strlen(buf));
+            }
+          }
+          EOF
+          arm-linux-gnueabihf-gcc -static -o /tmp/render /tmp/render.c
+          qemu-arm /tmp/render | tee evidence/arm-render.txt
       - name: Upload research evidence
         uses: actions/upload-artifact@v4
         with:
