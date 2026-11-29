@@ -40,6 +40,18 @@ class Tests(unittest.TestCase):
         out=plan(self.m,"FPV")
         out[OLD]=0
         with self.assertRaises(ValueError): verify(self.m,out,"FPV")
+    def test_serialization(self):
+        lines=[]
+        for a,v in sorted(self.m.items()):
+            lines.extend([record(4,0,(a>>16).to_bytes(2,"big")),record(0,a&65535,bytes([v]))])
+        lines.append(record(1,0,b""))
+        raw=("\n".join(lines)+"\n").encode()
+        for text in ["FPV","DISARMED1","SQUADDING QUADS","SQUADDING QUADS1"]:
+            out=plan(self.m,text)
+            encoded=serialize(raw,self.m,out)
+            verify(self.m,reparse_output(encoded),text)
+            with self.assertRaises(ValueError):
+                reparse_output(encoded.replace(":00000001FF",":00000001FE"))
     def test_collision(self):
         self.m[NEW]=0
         with self.assertRaises(ValueError): plan(self.m,"FPV")
