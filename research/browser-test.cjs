@@ -13,6 +13,13 @@ for(const [a,bytes] of [[0x08065B53,[68,73,83,65,82,77,69,68,0]],[0x0803F368,[0x
 for(let a=0x08000000;a<0x08000188;a++)sourceMem.set(a,0);
 result={sha256:'c8c38a6b6737e38337e5c76c5534fc55f5a87479f3addb2c92066dec15a0b424',matches:[{address:'0x08065B53',original:'DISARMED',value:'FPV'}]};
 `,ctx);
+vm.runInContext(`
+const fixtureRecord=(t,a,d)=>{const b=[d.length,a>>>8,a&255,t,...d];b.push(-b.reduce((x,y)=>x+y,0)&255);return ':'+b.map(x=>x.toString(16).padStart(2,'0')).join('');};
+const fixtureLines=[];let fixtureBase=-1;
+const fixtureAddresses=Array.from(sourceMem.keys()).sort((a,b)=>a-b);
+for(let i=0;i<fixtureAddresses.length;){const a=fixtureAddresses[i],base=a>>>16;if(base!==fixtureBase){fixtureLines.push(fixtureRecord(4,0,[base>>>8,base&255]));fixtureBase=base;}const d=[];while(i<fixtureAddresses.length&&fixtureAddresses[i]===a+d.length&&(fixtureAddresses[i]>>>16)===base&&d.length<16)d.push(sourceMem.get(fixtureAddresses[i++]));fixtureLines.push(fixtureRecord(0,a&65535,d));}
+fixtureLines.push(fixtureRecord(1,0,[]));sourceText=fixtureLines.join(String.fromCharCode(10));
+`,ctx);
 for(const value of ['FPV','DISARMED1','SQUADDING QUADS','SQUADDING QUADS1','A'.repeat(17),'%d']){
 vm.runInContext('result.matches[0].value='+JSON.stringify(value),ctx);
 nodes.get('dryRun').onclick();
