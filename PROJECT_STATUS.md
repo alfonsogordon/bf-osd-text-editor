@@ -120,3 +120,7 @@ Original HEX recovered from mounted conversation files and independently parsed:
 
 ## Thumb disassembly milestone
 Original mounted F405 HEX independently hashed again: c8c38a6b6737e38337e5c76c5534fc55f5a87479f3addb2c92066dec15a0b424, 394316 mapped bytes. LLVM 17 ARM Thumb disassembly via a synthetic ELF wrapper confirms instruction 0x0803F358 LDR r1,[pc,#12] loads literal at 0x0803F368, followed by loading r0 from [r0,#8] and tail branch to 0x08010318. Another actual LDR at 0x080440FA loads r3 from literal 0x0804438C pointing to 0x08065B56 (ARMED suffix). Raw unaligned DISARMED pointer at 0x0805C3B6 appears in repeated 14-byte data structures with RAM and flash pointers; purpose not yet established. Original bytes DISARMED NUL #%d NUL confirm no in-place extension. Existing in-place patches may alter shared suffix; do not treat earlier successful display as full runtime validation. Preserve original string in future relocation and redirect only verified OSD reference; review existing export eligibility. Exact linker layout, table semantics and destination storage remain unresolved. No longer export enabled.
+
+
+## v0.6.2 TEST relocation dry run
+Published TEST-only commit af25a9afe06fa834341fae1725ea775adcdc5490. CI build 24 passed synthetic browser HEX round-trip and reference checks. Local original SHA and 394316 bytes verified; end 0x080682C3, pointers at 0x0803F368 and 0x0804438C match. Exact original browser execution and hardware validation remain outstanding. No relocated HEX download; stable unchanged.
