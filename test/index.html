@@ -34,7 +34,7 @@ function buildPatchedHex(text,mem,item){
  for(const [a,v] of mem)if(verified.get(a)!==(patch.has(a)?patch.get(a):v))throw Error('Unexpected binary difference');
  let changed=0;for(const [a,v] of mem)if(verified.get(a)!==v)changed++;return {output,changed,bytes:verified.size,records:parse(output).records};
 }
-$('export').onclick=()=>{try{if(!exportState()||!$('ack').checked||!sourceMem)throw Error('Export blocked');const v=relocate();pending=v.encoded;$('verification').textContent=v.report;$('download').disabled=false;}catch(e){pending=null;$('download').disabled=true;$('verification').textContent='FAIL: '+e.message;}};
+$('export').onclick=()=>{try{if(!exportState()||!$('ack').checked||!sourceMem)throw Error('Export blocked');const v=relocate();const comparison=verifyPair(sourceText,v.encoded,result.sha256,result.matches.find(x=>x.value!==x.original).value);pending=v.encoded;$('verification').textContent=v.report+'\n\n'+comparison;$('download').disabled=false;}catch(e){pending=null;$('download').disabled=true;$('verification').textContent='FAIL: '+e.message;}};
 $('download').onclick=()=>{if(!pending||!$('ack').checked)return;const url=URL.createObjectURL(new Blob([pending],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download=result.filename.replace(/\.hex$/i,'')+'-V07-BENCH-TEST.hex';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 
 const approvedOriginals=Object.freeze({'585adf9e56948f210ecd31553bb84e9862b2f16d78b7c2e5477de64bcb2e3be0':0x08062C86,'c8c38a6b6737e38337e5c76c5534fc55f5a87479f3addb2c92066dec15a0b424':0x08065B53});
@@ -52,6 +52,20 @@ function independentRecords(text){
  if(!ended||!mem.size)throw Error('Missing EOF or data');return {mem,layout};
 }
 function verifyPair(original,modified,hash,expected){
+ if(hash==='c8c38a6b6737e38337e5c76c5534fc55f5a87479f3addb2c92066dec15a0b424'){
+ const a=independentRecords(original),b=independentRecords(modified),ptr=0x0803F368,dest=0x080682C4;
+ const word=n=>Array.from({length:4},(_,i)=>(n>>>(8*i))&255);
+ if(word(dest).every((v,i)=>b.mem.get(ptr+i)===v)){
+ let value='',end=-1;for(let i=0;i<=16;i++){const v=b.mem.get(dest+i);if(v===0){end=i;break;}if(v===undefined)throw Error('Missing relocated byte');value+=String.fromCharCode(v);}
+ if(end<1||!value.trim()||!/^[A-Z0-9 ]{1,16}$/.test(value)||(expected!==undefined&&value!==expected))throw Error('Invalid relocated text');
+ if(a.mem.size!==394316||!a.mem.has(dest-1)||Array.from(a.mem.keys()).some(x=>x>=dest)||word(0x08065B53).some((v,i)=>a.mem.get(ptr+i)!==v)||word(0x08065B56).some((v,i)=>a.mem.get(0x0804438C+i)!==v))throw Error('Original reference mismatch');
+ if(b.mem.size!==a.mem.size+end+1)throw Error('Unexpected address count');
+ for(const [x,v] of a.mem)if(b.mem.get(x)!==(x>=ptr&&x<ptr+4?word(dest)[x-ptr]:v))throw Error('Unexpected byte at '+x.toString(16));
+ const layout=[...a.layout.slice(0,-1),[4,0,dest>>>24,(dest>>>16)&255],[0,dest,end+1],a.layout.at(-1)];
+ if(JSON.stringify(b.layout)!==JSON.stringify(layout))throw Error('Unexpected record layout');
+ return 'PASS — relocated binary integrity only; BENCH TEST ONLY.\nReplacement: '+value+'\nOriginal strings preserved.\nUnexpected changes: 0';
+ }}
+
  const a=independentRecords(original),b=independentRecords(modified),addr=approvedOriginals[hash];
  if(addr===undefined)throw Error('Original SHA-256 is not allowlisted');
  if(JSON.stringify(a.layout)!==JSON.stringify(b.layout))throw Error('Record layout or non-data metadata changed');
