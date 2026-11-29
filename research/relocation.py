@@ -43,6 +43,42 @@ class Tests(unittest.TestCase):
     def test_collision(self):
         self.m[NEW]=0
         with self.assertRaises(ValueError): plan(self.m,"FPV")
+def record(t,a,d):
+    r=bytes([len(d)])+a.to_bytes(2,"big")+bytes([t])+d
+    return ":"+(r+bytes([-sum(r)%256])).hex().upper()
+def serialize(raw,m,out):
+    lines=[]; base=0
+    for line in raw.decode().splitlines():
+        r=bytes.fromhex(line[1:]); t=r[3]; a=int.from_bytes(r[1:3],"big")
+        if t==4: base=int.from_bytes(r[4:-1],"big")<<16
+        if t==0:
+            d=bytes(out[base+a+i] for i in range(r[0]))
+            lines.append(record(t,a,d))
+        elif t==1:
+            extra=sorted(set(out)-set(m))
+            for k in extra:
+                lines.append(record(4,0,(k>>16).to_bytes(2,"big")))
+                lines.append(record(0,k&65535,bytes([out[k]])))
+            lines.append(line)
+        else: lines.append(line)
+    return "\n".join(lines)+"\n"
+def reparse_output(s):
+    m={};base=0; eof=False
+    for line in s.splitlines():
+        if eof: raise ValueError("after EOF")
+        r=bytes.fromhex(line[1:])
+        if len(r)!=r[0]+5 or sum(r)%256: raise ValueError("output checksum")
+        t=r[3];a=int.from_bytes(r[1:3],"big");d=r[4:-1]
+        if t==4: base=int.from_bytes(d,"big")<<16
+        elif t==0:
+            for i,v in enumerate(d):
+                k=base+a+i
+                if k in m: raise ValueError("output overlap")
+                m[k]=v
+        elif t==1: eof=True
+        elif t!=5: raise ValueError("output type")
+    if not eof: raise ValueError("missing EOF")
+    return m
 def inspect_hex(path):
     raw=open(path,"rb").read()
     if hashlib.sha256(raw).hexdigest()!=SHA: raise ValueError("unknown original")
@@ -64,6 +100,8 @@ def inspect_hex(path):
     if not eof or len(m)!=394316: raise ValueError("image size")
     for text in ["FPV","DISARMED1","SQUADDING QUADS","SQUADDING QUADS1"]:
         out=plan(m,text)
+        encoded=serialize(raw,m,out)
+        verify(m,reparse_output(encoded),text)
         print(text, "PASS", "changed",sum(out[a]!=v for a,v in m.items()),"added",len(out)-len(m))
 if __name__=="__main__":
     if len(sys.argv)==3 and sys.argv[1]=="--inspect": inspect_hex(sys.argv[2])
