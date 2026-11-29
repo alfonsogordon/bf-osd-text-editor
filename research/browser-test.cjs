@@ -21,3 +21,14 @@ assert.match(nodes.get('dryReport').textContent,value.length>16||value.includes(
 vm.runInContext("result.sha256='wrong'",ctx);
 nodes.get('dryRun').onclick();assert.match(nodes.get('dryReport').textContent,/^FAIL/);
 console.log('Browser handler regression tests passed (synthetic fixture)');
+
+vm.runInContext("result.sha256='c8c38a6b6737e38337e5c76c5534fc55f5a87479f3addb2c92066dec15a0b424';result.matches[0].value='FPV'",ctx);
+for(const address of [0x08065B53,0x0803F368,0x0804438C]){
+ const previous=vm.runInContext('sourceMem.get('+address+')',ctx);
+ vm.runInContext('sourceMem.set('+address+',255)',ctx);
+ nodes.get('dryRun').onclick();assert.match(nodes.get('dryReport').textContent,/^FAIL: Reference mismatch/);
+ vm.runInContext('sourceMem.set('+address+','+previous+')',ctx);
+}
+vm.runInContext('sourceMem.set(0x080682C4,0)',ctx);
+nodes.get('dryRun').onclick();assert.match(nodes.get('dryReport').textContent,/^FAIL: Image extent mismatch/);
+console.log('Reference corruption and storage collision rejected');
