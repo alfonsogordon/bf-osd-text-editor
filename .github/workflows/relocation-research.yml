@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Run browser handler tests
+        run: node research/browser-test.cjs
       - name: Run relocation regression tests
         run: python3 research/relocation.py -v
       - name: Fetch exact upstream release
