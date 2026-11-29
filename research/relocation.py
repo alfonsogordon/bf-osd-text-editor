@@ -43,4 +43,29 @@ class Tests(unittest.TestCase):
     def test_collision(self):
         self.m[NEW]=0
         with self.assertRaises(ValueError): plan(self.m,"FPV")
-if __name__=="__main__": unittest.main()
+def inspect_hex(path):
+    raw=open(path,"rb").read()
+    if hashlib.sha256(raw).hexdigest()!=SHA: raise ValueError("unknown original")
+    m={}; base=0; eof=False
+    for line in raw.splitlines():
+        if eof or not line.startswith(b":"): raise ValueError("record order")
+        r=bytes.fromhex(line[1:].decode())
+        if len(r)<5 or len(r)!=r[0]+5 or sum(r)%256: raise ValueError("checksum or length")
+        a=int.from_bytes(r[1:3],"big"); t=r[3]; d=r[4:-1]
+        if t==4 and len(d)==2 and a==0: base=int.from_bytes(d,"big")<<16
+        elif t==0 and a+len(d)<=65536:
+            for i,v in enumerate(d):
+                k=base+a+i
+                if k in m: raise ValueError("overlap")
+                m[k]=v
+        elif t==1 and not d and a==0: eof=True
+        elif t==5 and len(d)==4 and a==0: pass
+        else: raise ValueError("unsupported record")
+    if not eof or len(m)!=394316: raise ValueError("image size")
+    for text in ["FPV","DISARMED1","SQUADDING QUADS","SQUADDING QUADS1"]:
+        out=plan(m,text)
+        print(text, "PASS", "changed",sum(out[a]!=v for a,v in m.items()),"added",len(out)-len(m))
+if __name__=="__main__":
+    if len(sys.argv)==3 and sys.argv[1]=="--inspect": inspect_hex(sys.argv[2])
+    else: unittest.main()
+
