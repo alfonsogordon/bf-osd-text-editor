@@ -19,6 +19,19 @@ jobs:
           grep -RinE 'FLASH_CONFIG|FLASH1|FLASH.*ORIGIN|ORIGIN.*FLASH' upstream --include='*.ld' > evidence/flash-layout.txt || true
           grep -n -C 12 'tfp_sprintf(element->buff, "DISARMED")' upstream/src/main/osd/osd_elements.c | tee evidence/osd.txt
           cat evidence/flash-layout.txt
+      - name: Validate F405 layout and rendering source
+        run: |
+          python3 - <<'PY'
+          import pathlib,re
+          root=pathlib.Path('upstream/src/platform/STM32/link')
+          s=(root/'stm32_flash_f405.ld').read_text()
+          for name,origin,size in [('FLASH','08000000',16),('FLASH_CONFIG','08004000',16),('FLASH1','08008000',992)]:
+              assert re.search(r'\b'+name+r'\s*\([^)]*\)\s*:\s*ORIGIN\s*=\s*0x'+origin+r'\s*,\s*LENGTH\s*=\s*'+str(size)+r'K',s),name
+          print('PASS: F405 linker regions')
+          print('Candidate after reported image end: 0x080682C4; NOT approved until exact binary and references checked')
+          PY
+          cat upstream/src/platform/STM32/link/stm32_flash_f405.ld > evidence/f405.ld
+          cat upstream/src/platform/STM32/link/stm32_flash_f4_split.ld > evidence/f4-split.ld
       - name: Upload research evidence
         uses: actions/upload-artifact@v4
         with:
