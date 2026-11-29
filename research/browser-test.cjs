@@ -39,3 +39,14 @@ for(const address of [0x08065B53,0x0803F368,0x0804438C]){
 vm.runInContext('sourceMem.set(0x080682C4,0)',ctx);
 nodes.get('dryRun').onclick();assert.match(nodes.get('dryReport').textContent,/^FAIL: Image extent mismatch/);
 console.log('Reference corruption and storage collision rejected');
+
+if(process.argv[2]){
+ const raw=fs.readFileSync(process.argv[2]);
+ const hash=require('node:crypto').createHash('sha256').update(raw).digest('hex');
+ ctx.actualRaw=raw.toString('utf8');ctx.actualHash=hash;
+ vm.runInContext("sourceText=actualRaw;sourceMem=parse(sourceText).mem;result.sha256=actualHash",ctx);
+ for(const value of ['FPV','DISARMED1','SQUADDING QUADS','SQUADDING QUADS1']){
+ vm.runInContext('result.matches[0].value='+JSON.stringify(value),ctx);
+ nodes.get('dryRun').onclick();assert.match(nodes.get('dryReport').textContent,/^PASS/);console.log(value,nodes.get('dryReport').textContent);
+ }
+}
