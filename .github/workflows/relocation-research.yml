@@ -1,5 +1,6 @@
 name: Relocation research
 on:
+  pull_request:
   workflow_dispatch:
   push:
     paths:
@@ -8,6 +9,11 @@ jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - name: Run browser handler tests
+        run: node research/browser-test.cjs
+      - name: Run relocation regression tests
+        run: python3 research/relocation.py -v
       - name: Fetch exact upstream release
         run: git clone --depth 1 --branch 2026.6.2 https://github.com/betaflight/betaflight.git upstream
       - name: Inspect linker and OSD sources
@@ -18,6 +24,30 @@ jobs:
           grep -RinE 'FLASH_CONFIG|FLASH1|FLASH.*ORIGIN|ORIGIN.*FLASH' upstream --include='*.ld' > evidence/flash-layout.txt || true
           grep -n -C 12 'tfp_sprintf(element->buff, "DISARMED")' upstream/src/main/osd/osd_elements.c | tee evidence/osd.txt
           cat evidence/flash-layout.txt
+      - name: Validate F405 layout and rendering source
+        run: |
+          python3 - <<'PY'
+          import pathlib,re
+          root=pathlib.Path('upstream/src/platform/STM32/link')
+          s=(root/'stm32_flash_f405.ld').read_text()
+          for name,origin,size in [('FLASH','08000000',16),('FLASH_CONFIG','08004000',16),('FLASH1','08008000',992)]:
+              assert re.search(r'\b'+name+r'\s*\([^)]*\)\s*:\s*ORIGIN\s*=\s*0x'+origin+r'\s*,\s*LENGTH\s*=\s*'+str(size)+r'K',s),name
+          print('PASS: F405 linker regions')
+          print('Candidate after reported image end: 0x080682C4; NOT approved until exact binary and references checked')
+          PY
+          cat upstream/src/platform/STM32/link/stm32_flash_f405.ld > evidence/f405.ld
+          cat upstream/src/platform/STM32/link/stm32_flash_f4_split.ld > evidence/f4-split.ld
+      - name: Audit runtime flash writers and integrity checks
+        run: |
+          grep -RinE 'getFLASHSectorForEEPROM|HAL_FLASHEx_Erase|FLASH_EraseSector|__config_start|__config_end|_etext|firmware.*(crc|checksum|hash)|flash.*mass.*erase' upstream/src/main upstream/src/platform/STM32 --include='*.c' --include='*.h' --include='*.ld' > evidence/runtime-flash.txt || true
+          cat evidence/runtime-flash.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('upstream/src/main/config/config_eeprom.c').read_text()
+          assert 'config_streamer_start(&streamer, (uintptr_t)&__config_start' in s
+          assert '__config_end' in s
+          print('PASS: configuration streamer uses linker-defined config region')
+          PY
       - name: Upload research evidence
         uses: actions/upload-artifact@v4
         with:
