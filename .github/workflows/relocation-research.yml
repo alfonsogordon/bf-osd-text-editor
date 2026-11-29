@@ -37,6 +37,17 @@ jobs:
           PY
           cat upstream/src/platform/STM32/link/stm32_flash_f405.ld > evidence/f405.ld
           cat upstream/src/platform/STM32/link/stm32_flash_f4_split.ld > evidence/f4-split.ld
+      - name: Audit runtime flash writers and integrity checks
+        run: |
+          grep -RinE 'getFLASHSectorForEEPROM|HAL_FLASHEx_Erase|FLASH_EraseSector|__config_start|__config_end|_etext|firmware.*(crc|checksum|hash)|flash.*mass.*erase' upstream/src/main upstream/src/platform/STM32 --include='*.c' --include='*.h' --include='*.ld' > evidence/runtime-flash.txt || true
+          cat evidence/runtime-flash.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('upstream/src/main/config/config_eeprom.c').read_text()
+          assert 'config_streamer_start(&streamer, (uintptr_t)&__config_start' in s
+          assert '__config_end' in s
+          print('PASS: configuration streamer uses linker-defined config region')
+          PY
       - name: Upload research evidence
         uses: actions/upload-artifact@v4
         with:
