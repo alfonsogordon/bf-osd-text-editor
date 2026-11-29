@@ -9,6 +9,9 @@ jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - name: Run relocation regression tests
+        run: python3 research/relocation.py -v
       - name: Fetch exact upstream release
         run: git clone --depth 1 --branch 2026.6.2 https://github.com/betaflight/betaflight.git upstream
       - name: Inspect linker and OSD sources
