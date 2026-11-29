@@ -50,6 +50,7 @@ jobs:
           PY
       - name: Reproduce OSD formatting under ARM emulation
         run: |
+          set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y gcc-arm-linux-gnueabihf qemu-user
           mkdir -p evidence
