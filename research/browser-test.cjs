@@ -7,10 +7,10 @@ const ctx=vm.createContext({document});
 vm.runInContext(script,ctx);
 vm.runInContext(`
 sourceMem=new Map();
-for(let i=0;i<394290;i++)sourceMem.set(0x08008000+i,0);
+for(let a=0x08008000;a<0x080682C4;a++)sourceMem.set(a,0);
 sourceMem.set(0x080682C3,0);
 for(const [a,bytes] of [[0x08065B53,[68,73,83,65,82,77,69,68,0]],[0x0803F368,[0x53,0x5b,6,8]],[0x0804438C,[0x56,0x5b,6,8]]])bytes.forEach((v,i)=>sourceMem.set(a+i,v));
-for(let a=0x08000000;sourceMem.size<394316;a++)sourceMem.set(a,0);
+for(let a=0x08000000;a<0x08000188;a++)sourceMem.set(a,0);
 result={sha256:'c8c38a6b6737e38337e5c76c5534fc55f5a87479f3addb2c92066dec15a0b424',matches:[{address:'0x08065B53',original:'DISARMED',value:'FPV'}]};
 `,ctx);
 for(const value of ['FPV','DISARMED1','SQUADDING QUADS','SQUADDING QUADS1','A'.repeat(17),'%d']){
