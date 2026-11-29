@@ -78,6 +78,17 @@ $('dryRun').onclick=()=>{try{
  const out=new Map(m);word(dest).forEach((v,i)=>out.set(ptr+i,v));const payload=[...Array.from(value,c=>c.charCodeAt(0)),0];payload.forEach((v,i)=>out.set(dest+i,v));
  let changed=0;for(const [a,v] of m){const expected=a>=ptr&&a<ptr+4?word(dest)[a-ptr]:v;if(out.get(a)!==expected)throw Error('Unexpected change');if(out.get(a)!==v)changed++;}
  if(out.size!==m.size+payload.length||payload.some((v,i)=>out.get(dest+i)!==v))throw Error('Payload mismatch');
- $('dryReport').textContent='PASS — memory map only; NOT flashable.\nChanged bytes: '+changed+'\nAdded bytes: '+payload.length+'\nOriginal strings preserved. Runtime storage safety unverified.';
+ const record=(t,a,d)=>{const bytes=[d.length,a>>>8,a&255,t,...d];bytes.push((-bytes.reduce((x,y)=>x+y,0))&255);return ':'+bytes.map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();};
+ let base=0;const lines=[];
+ for(const raw of sourceText.split(/\r?\n/)){const line=raw.trim();if(!line)continue;const bytes=line.slice(1).match(/../g).map(x=>parseInt(x,16)),t=bytes[3],a=bytes[1]*256+bytes[2];
+ if(t===4||t===2)base=(bytes[4]*256+bytes[5])*(t===4?65536:16);
+ if(t===0)lines.push(record(0,a,Array.from({length:bytes[0]},(_,i)=>out.get(base+a+i))));
+ else if(t===1){lines.push(record(4,0,[dest>>>24,(dest>>>16)&255]),record(0,dest&65535,payload),line);}
+ else lines.push(line);}
+ const encoded=lines.join('\n')+'\n',checked=independentRecords(encoded),original=independentRecords(sourceText);
+ if(checked.mem.size!==out.size||Array.from(out).some(([a,v])=>checked.mem.get(a)!==v))throw Error('Independent HEX round trip mismatch');
+ const expectedLayout=[...original.layout.slice(0,-1),[4,0,dest>>>24,(dest>>>16)&255],[0,dest,payload.length],original.layout.at(-1)];
+ if(JSON.stringify(checked.layout)!==JSON.stringify(expectedLayout))throw Error('Unexpected record layout');
+ $('dryReport').textContent='PASS — HEX round trip; NOT flashable.\nChanged bytes: '+changed+'\nAdded bytes: '+payload.length+'\nOriginal strings preserved. Runtime storage safety unverified.';
  }catch(e){$('dryReport').textContent='FAIL: '+e.message;}};
 </script></html>
